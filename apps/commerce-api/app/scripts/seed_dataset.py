@@ -12,6 +12,7 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
@@ -105,10 +106,12 @@ def seed_database(db: Session, dataset_dir: Path) -> SeedReport:
     restaurants, dishes = load_and_validate(dataset_dir)
     report = SeedReport()
 
+    existing_restaurants = {r.id: r for r in db.execute(select(Restaurant)).scalars().all()}
+    new_restaurants: list[Restaurant] = []
     for row in restaurants:
-        existing = db.get(Restaurant, row["id"])
+        existing = existing_restaurants.get(row["id"])
         if existing is None:
-            db.add(Restaurant(**row))
+            new_restaurants.append(Restaurant(**row))
             report.restaurants_inserted += 1
         else:
             changed = False
@@ -120,14 +123,18 @@ def seed_database(db: Session, dataset_dir: Path) -> SeedReport:
                 report.restaurants_updated += 1
             else:
                 report.skipped += 1
+    if new_restaurants:
+        db.add_all(new_restaurants)
 
     db.flush()
 
+    existing_dishes = {d.id: d for d in db.execute(select(Dish)).scalars().all()}
+    new_dishes: list[Dish] = []
     for row in dishes:
-        existing = db.get(Dish, row["id"])
+        existing = existing_dishes.get(row["id"])
         normalized = {**row, "allergens": sorted({a.strip().lower() for a in row["allergens"] if a.strip()})}
         if existing is None:
-            db.add(Dish(**normalized))
+            new_dishes.append(Dish(**normalized))
             report.dishes_inserted += 1
         else:
             changed = False
@@ -139,6 +146,8 @@ def seed_database(db: Session, dataset_dir: Path) -> SeedReport:
                 report.dishes_updated += 1
             else:
                 report.skipped += 1
+    if new_dishes:
+        db.add_all(new_dishes)
 
     db.commit()
     return report
