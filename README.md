@@ -138,6 +138,37 @@ python3 evals/run_evals.py
 
 ---
 
+## Test Sessions (No Passwords Needed)
+- Open the **profile pill** in the top-right of the UI to mint a fresh bearer-authenticated session via `POST /api/eval/token` with any diet (`veg`, `eggetarian`, `nonveg`, `jain`), allergen exclusions, and city (`Bengaluru`, `Mumbai`, `Delhi`, `Hyderabad`, `Chennai`, `Pune`).
+- No hardcoded passwords or pre-seeded user accounts are required.
+
+---
+
+## Feature Status
+- [x] Authoritative FastAPI commerce API (`R001`–`R120`, `D0001`–`D3000` seeded in PostgreSQL / Supabase)
+- [x] Bearer-token auth, SHA-256 token hashing, per-user isolation
+- [x] Diet (`veg`, `eggetarian`, `nonveg`, `jain`) & allergen enforcement at add-to-cart and checkout
+- [x] Closed-restaurant rejection & single-restaurant cart rules
+- [x] Single-use, expiring, snapshot-bound confirmation protocol + ₹2,000 high-value confirmation gate
+- [x] Authenticated stateless Streamable HTTP MCP server at `/mcp` (all 8 required tools + `update_cart_item`, `remove_from_cart`, `clear_cart`, `list_orders`)
+- [x] LangGraph + Gemini agent with SSE streaming and automatic tool selection
+- [x] Next.js UI: **Genie Chat** (default), **Browse & Order**, **Orders**, and **Tool Trace**
+- [x] Deployed live on Vercel Services + Supabase (`https://genie-mcp-vercel.vercel.app`)
+- [ ] Full 40-intent automated E2E eval runner report (harness scaffolded in `evals/run_evals.py`)
+
+---
+
+## AI Usage Log
+- Built using **Antigravity** (AI coding assistant) for scaffolding the monorepo, FastAPI/SQLAlchemy commerce engine, stateless FastMCP server, LangGraph Gemini agent, Next.js UI, `ARCHITECTURE.md`, and Vercel/Supabase deployment configuration.
+- Runtime assistant uses **Google Gemini (`gemini-2.5-flash`)** via `langchain-google-genai` for natural-language intent interpretation and MCP tool selection; all safety, pricing, authorization, and order rules are enforced deterministically in Python/PostgreSQL.
+
+---
+
+## Architecture & Trade-offs
+See [ARCHITECTURE.md](./ARCHITECTURE.md) for the full system diagram, ER data model, checkout sequence diagram, and engineering trade-offs.
+
+---
+
 ## Repository Structure
 
 ```text
