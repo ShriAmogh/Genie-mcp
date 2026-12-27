@@ -13,12 +13,24 @@ class Base(DeclarativeBase):
     pass
 
 
+def _normalize_database_url(database_url: str) -> str:
+    if database_url.startswith("postgres://"):
+        return database_url.replace("postgres://", "postgresql+psycopg://", 1)
+    if database_url.startswith("postgresql://"):
+        return database_url.replace("postgresql://", "postgresql+psycopg://", 1)
+    return database_url
+
+
 def _build_engine(database_url: str) -> Engine:
+    url = _normalize_database_url(database_url)
     connect_args: dict[str, object] = {}
-    if database_url.startswith("sqlite"):
+    if url.startswith("sqlite"):
         connect_args["check_same_thread"] = False
-    eng = create_engine(database_url, connect_args=connect_args, future=True)
-    if database_url.startswith("sqlite"):
+    elif "pooler.supabase.com" in url:
+        # PgBouncer transaction pooler does not support server-side prepared statements
+        connect_args["prepare_threshold"] = None
+    eng = create_engine(url, connect_args=connect_args, pool_pre_ping=True, future=True)
+    if url.startswith("sqlite"):
         @event.listens_for(eng, "connect")
         def _set_sqlite_pragma(dbapi_conn, _connection_record) -> None:
             cursor = dbapi_conn.cursor()
