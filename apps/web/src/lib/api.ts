@@ -136,7 +136,7 @@ export class ApiError extends Error {
   }
 }
 
-const API_PREFIX = "/api/backend";
+const API_PREFIX = "";
 
 export async function apiRequest<T>(
   tool: string,

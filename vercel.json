@@ -56,6 +56,12 @@
       }
     },
     {
+      "source": "/api/chat/(.*)",
+      "destination": {
+        "service": "agent-api"
+      }
+    },
+    {
       "source": "/api/(.*)",
       "destination": {
         "service": "commerce-api"

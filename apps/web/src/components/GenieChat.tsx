@@ -233,7 +233,7 @@ export function GenieChat({
     setStreaming(true);
 
     try {
-      const res = await fetch("/api/agent/api/chat", {
+      const res = await fetch("/api/chat", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

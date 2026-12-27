@@ -37,6 +37,7 @@ class ChatRequest(BaseModel):
 
 
 @app.get("/health")
+@app.get("/api/chat/health")
 def health() -> dict[str, str]:
     api_key = os.getenv("GEMINI_API_KEY", "").strip()
     configured = bool(api_key and api_key != "your_gemini_api_key_here")

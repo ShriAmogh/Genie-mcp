@@ -157,13 +157,13 @@ export default function TwiggyGeniePage() {
   // Check backend & agent health
   const checkHealth = useCallback(async () => {
     try {
-      await apiRequest<{ status: string }>("health", "GET", "/health");
+      await apiRequest<{ status: string }>("health", "GET", "/api/health");
       setBackendOk(true);
     } catch {
       setBackendOk(false);
     }
     try {
-      const r = await fetch("/api/agent/health");
+      const r = await fetch("/api/chat/health");
       setAgentOk(r.ok);
     } catch {
       setAgentOk(false);
