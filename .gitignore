@@ -24,3 +24,11 @@ out/
 # Raw archives (extracted copies live in repo)
 *.zip
 
+# Local agent instructions/skills (kept locally, not tracked in git)
+.agents/
+AGENTS.md
+
+.agents
+AGENTS.md
+
+
