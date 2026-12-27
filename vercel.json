@@ -1,0 +1,71 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "services": {
+    "web": {
+      "root": "apps/web",
+      "framework": "nextjs"
+    },
+    "commerce-api": {
+      "root": "apps/commerce-api",
+      "framework": "fastapi",
+      "entrypoint": "app/main.py"
+    },
+    "mcp-server": {
+      "root": "apps/mcp-server",
+      "entrypoint": "app/server.py",
+      "bindings": [
+        {
+          "type": "service",
+          "service": "commerce-api",
+          "format": "url",
+          "env": "COMMERCE_API_URL"
+        }
+      ]
+    },
+    "agent-api": {
+      "root": "packages/agent",
+      "framework": "fastapi",
+      "entrypoint": "agent/server.py",
+      "bindings": [
+        {
+          "type": "service",
+          "service": "mcp-server",
+          "format": "url",
+          "env": "MCP_SERVER_URL"
+        }
+      ]
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/mcp",
+      "destination": {
+        "service": "mcp-server"
+      }
+    },
+    {
+      "source": "/mcp/(.*)",
+      "destination": {
+        "service": "mcp-server"
+      }
+    },
+    {
+      "source": "/api/chat",
+      "destination": {
+        "service": "agent-api"
+      }
+    },
+    {
+      "source": "/api/(.*)",
+      "destination": {
+        "service": "commerce-api"
+      }
+    },
+    {
+      "source": "/(.*)",
+      "destination": {
+        "service": "web"
+      }
+    }
+  ]
+}

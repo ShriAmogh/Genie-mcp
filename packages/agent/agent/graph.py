@@ -29,7 +29,12 @@ from pydantic import BaseModel, Field, create_model
 
 from agent.state import AgentState, SYSTEM_PROMPT
 
-MCP_SERVER_URL = os.getenv("MCP_SERVER_URL", "http://localhost:8001/mcp")
+def _normalize_mcp_url(raw: str) -> str:
+    url = raw.rstrip("/")
+    return url if url.endswith("/mcp") else f"{url}/mcp"
+
+
+MCP_SERVER_URL = _normalize_mcp_url(os.getenv("MCP_SERVER_URL", "http://localhost:8001/mcp"))
 GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
 
 TOOL_LABELS: dict[str, str] = {
