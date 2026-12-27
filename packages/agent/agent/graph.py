@@ -29,8 +29,8 @@ from pydantic import BaseModel, Field, create_model
 
 from agent.state import AgentState, SYSTEM_PROMPT
 
-def _get_mcp_server_url() -> str:
-    raw = os.getenv("MCP_SERVER_URL", "http://localhost:8001/mcp")
+def _get_mcp_server_url(fallback_url: str | None = None) -> str:
+    raw = os.getenv("MCP_SERVER_URL", "").strip() or (fallback_url or "http://localhost:8001/mcp")
     url = raw.rstrip("/")
     return url if url.endswith("/mcp") else f"{url}/mcp"
 
@@ -218,6 +218,7 @@ async def run_agent_stream(
     user_message: str,
     history: list[dict[str, Any]] | None = None,
     profile_hint: dict[str, Any] | None = None,
+    fallback_mcp_url: str | None = None,
 ) -> AsyncGenerator[dict[str, Any], None]:
     """Run one multi-step LangGraph turn against authenticated MCP tools, yielding UI events."""
     api_key = os.getenv("GEMINI_API_KEY", "").strip()
@@ -230,7 +231,7 @@ async def run_agent_stream(
         return
 
     headers = {"Authorization": f"Bearer {bearer_token}"}
-    mcp_url = _get_mcp_server_url()
+    mcp_url = _get_mcp_server_url(fallback_mcp_url)
     async with streamablehttp_client(mcp_url, headers=headers) as (read, write, _):
         async with ClientSession(read, write) as session:
             await session.initialize()

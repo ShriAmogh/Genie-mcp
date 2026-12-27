@@ -7,7 +7,7 @@ import os
 from collections.abc import AsyncGenerator
 from typing import Any
 
-from fastapi import FastAPI, Header, HTTPException
+from fastapi import FastAPI, Header, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
@@ -41,11 +41,13 @@ class ChatRequest(BaseModel):
 def health() -> dict[str, str]:
     api_key = os.getenv("GEMINI_API_KEY", "").strip()
     configured = bool(api_key and api_key != "your_gemini_api_key_here")
+    mcp_env = os.getenv("MCP_SERVER_URL", "").strip()
     return {
         "status": "ok",
         "service": "agent-api",
         "model": os.getenv("GEMINI_MODEL", "gemini-2.5-flash"),
         "gemini_configured": str(configured).lower(),
+        "mcp_env_set": str(bool(mcp_env)).lower(),
     }
 
 
@@ -55,6 +57,7 @@ def _sse(payload: dict[str, Any]) -> str:
 
 @app.post("/api/chat")
 async def chat_stream(
+    request: Request,
     payload: ChatRequest,
     authorization: str | None = Header(default=None),
 ) -> StreamingResponse:
@@ -64,6 +67,10 @@ async def chat_stream(
     if not raw_token:
         raise HTTPException(status_code=401, detail="Empty bearer token")
 
+    proto = request.headers.get("x-forwarded-proto") or request.url.scheme or "https"
+    host = request.headers.get("x-forwarded-host") or request.headers.get("host") or request.url.netloc
+    fallback_mcp_url = f"{proto}://{host}/mcp" if host else None
+
     async def event_gen() -> AsyncGenerator[str, None]:
         try:
             async for event in run_agent_stream(
@@ -71,6 +78,7 @@ async def chat_stream(
                 user_message=payload.message,
                 history=[t.model_dump() for t in payload.history],
                 profile_hint=payload.profile,
+                fallback_mcp_url=fallback_mcp_url,
             ):
                 yield _sse(event)
         except BaseException as exc:

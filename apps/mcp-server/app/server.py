@@ -17,7 +17,11 @@ from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.requests import Request
 from starlette.responses import JSONResponse
 
-from app.client import request_commerce
+from app.client import (
+    request_commerce,
+    reset_fallback_commerce_url,
+    set_fallback_commerce_url,
+)
 
 _current_bearer_token: contextvars.ContextVar[str | None] = contextvars.ContextVar(
     "current_bearer_token", default=None
@@ -56,10 +60,15 @@ class BearerAuthMiddleware(BaseHTTPMiddleware):
                 {"error": {"code": "INVALID_TOKEN", "message": "Empty bearer token"}},
                 status_code=401,
             )
+        proto = request.headers.get("x-forwarded-proto") or request.url.scheme or "https"
+        host = request.headers.get("x-forwarded-host") or request.headers.get("host") or request.url.netloc
+        fallback_url = f"{proto}://{host}" if host else None
         reset_tok = _current_bearer_token.set(raw_token)
+        reset_url = set_fallback_commerce_url(fallback_url)
         try:
             return await call_next(request)
         finally:
+            reset_fallback_commerce_url(reset_url)
             _current_bearer_token.reset(reset_tok)
 
 
