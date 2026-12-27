@@ -29,12 +29,12 @@ from pydantic import BaseModel, Field, create_model
 
 from agent.state import AgentState, SYSTEM_PROMPT
 
-def _normalize_mcp_url(raw: str) -> str:
+def _get_mcp_server_url() -> str:
+    raw = os.getenv("MCP_SERVER_URL", "http://localhost:8001/mcp")
     url = raw.rstrip("/")
     return url if url.endswith("/mcp") else f"{url}/mcp"
 
 
-MCP_SERVER_URL = _normalize_mcp_url(os.getenv("MCP_SERVER_URL", "http://localhost:8001/mcp"))
 GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
 
 TOOL_LABELS: dict[str, str] = {
@@ -230,7 +230,8 @@ async def run_agent_stream(
         return
 
     headers = {"Authorization": f"Bearer {bearer_token}"}
-    async with streamablehttp_client(MCP_SERVER_URL, headers=headers) as (read, write, _):
+    mcp_url = _get_mcp_server_url()
+    async with streamablehttp_client(mcp_url, headers=headers) as (read, write, _):
         async with ClientSession(read, write) as session:
             await session.initialize()
             mcp_tools_resp = await session.list_tools()

@@ -26,14 +26,9 @@ _current_bearer_token: contextvars.ContextVar[str | None] = contextvars.ContextV
 mcp = FastMCP(
     "twiggy-genie-mcp",
     streamable_http_path="/mcp",
+    stateless_http=True,
     transport_security=TransportSecuritySettings(
-        enable_dns_rebinding_protection=True,
-        allowed_hosts=[
-            "localhost:*",
-            "127.0.0.1:*",
-            "0.0.0.0:*",
-            "mcp-server:*",
-        ],
+        enable_dns_rebinding_protection=False,
     ),
 )
 

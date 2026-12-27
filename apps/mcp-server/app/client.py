@@ -7,9 +7,6 @@ from typing import Any
 
 import httpx
 
-COMMERCE_API_URL = os.getenv("COMMERCE_API_URL", "http://localhost:8000").rstrip("/")
-
-
 async def request_commerce(
     method: str,
     path: str,
@@ -18,8 +15,9 @@ async def request_commerce(
     params: dict[str, Any] | None = None,
     json_body: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
+    base_url = os.getenv("COMMERCE_API_URL", "http://localhost:8000").rstrip("/")
     headers = {"Authorization": f"Bearer {bearer_token}"}
-    async with httpx.AsyncClient(base_url=COMMERCE_API_URL, timeout=15.0) as client:
+    async with httpx.AsyncClient(base_url=base_url, timeout=15.0) as client:
         resp = await client.request(method, path, headers=headers, params=params, json=json_body)
     try:
         data = resp.json()
