@@ -465,41 +465,41 @@ export default function TwiggyGeniePage() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100">
+    <div className="min-h-screen text-zinc-100">
       {/* Header */}
-      <header className="sticky top-0 z-30 border-b border-slate-800 bg-slate-950/90 backdrop-blur">
+      <header className="sticky top-0 z-30 border-b border-white/[0.07] bg-[#09090b]/80 backdrop-blur-xl">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3">
           <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-orange-500 to-amber-500 text-white shadow-lg shadow-orange-500/20">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-orange-500 to-amber-500 text-white shadow-[0_0_24px_rgba(249,115,22,0.35)]">
               <Sparkles className="h-5 w-5" />
             </div>
             <div>
-              <h1 className="text-base font-bold tracking-tight">
+              <h1 className="text-base font-bold tracking-tight text-white">
                 Twiggy Genie
               </h1>
-              <p className="text-xs text-slate-400">
-                Safe food ordering • Authoritative commerce rules
+              <p className="text-[11px] text-zinc-400">
+                Safe AI food ordering • MCP + LangGraph
               </p>
             </div>
           </div>
 
           <div className="flex items-center gap-2">
             <span
-              className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs ${
+              className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium ${
                 backendOk === true
-                  ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-300"
+                  ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-300"
                   : backendOk === false
-                    ? "border-rose-500/40 bg-rose-500/10 text-rose-300"
-                    : "border-slate-700 bg-slate-900 text-slate-400"
+                    ? "border-rose-500/30 bg-rose-500/10 text-rose-300"
+                    : "border-white/10 bg-white/5 text-zinc-400"
               }`}
             >
               <span
-                className={`h-2 w-2 rounded-full ${
+                className={`h-1.5 w-1.5 rounded-full ${
                   backendOk === true
-                    ? "bg-emerald-400"
+                    ? "bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.8)]"
                     : backendOk === false
                       ? "bg-rose-400"
-                      : "bg-slate-500"
+                      : "bg-zinc-500"
                 }`}
               />
               {backendOk === true
@@ -511,15 +511,15 @@ export default function TwiggyGeniePage() {
 
             <button
               onClick={() => setProfileModalOpen(true)}
-              className="inline-flex items-center gap-2 rounded-full border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:border-orange-500/60 hover:bg-slate-800"
+              className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1.5 text-xs font-medium text-zinc-200 transition hover:border-orange-500/50 hover:bg-white/[0.08]"
             >
               <User className="h-3.5 w-3.5 text-orange-400" />
               <span className="capitalize">{profile.diet}</span>
-              <span className="text-slate-500">•</span>
+              <span className="text-zinc-600">•</span>
               <span>{profile.city}</span>
               {profile.allergens.length > 0 && (
                 <>
-                  <span className="text-slate-500">•</span>
+                  <span className="text-zinc-600">•</span>
                   <span className="text-amber-300">
                     No {profile.allergens.join(", ")}
                   </span>
@@ -530,7 +530,7 @@ export default function TwiggyGeniePage() {
         </div>
 
         {/* Nav tabs */}
-        <div className="mx-auto flex max-w-7xl items-center gap-1 px-4 pb-2">
+        <div className="mx-auto flex max-w-7xl items-center gap-1 px-4 pb-2.5">
           {(
             [
               ["chat", "Genie Chat", Sparkles],
@@ -542,10 +542,10 @@ export default function TwiggyGeniePage() {
             <button
               key={id}
               onClick={() => setActiveTab(id)}
-              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition ${
+              className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-medium transition ${
                 activeTab === id
-                  ? "bg-orange-500/15 text-orange-300 ring-1 ring-orange-500/40"
-                  : "text-slate-400 hover:bg-slate-900 hover:text-slate-200"
+                  ? "bg-gradient-to-r from-orange-500/20 to-amber-500/10 text-orange-200 ring-1 ring-orange-500/40 shadow-[0_2px_12px_rgba(249,115,22,0.15)]"
+                  : "text-zinc-400 hover:bg-white/[0.05] hover:text-zinc-100"
               }`}
             >
               <Icon className="h-3.5 w-3.5" />

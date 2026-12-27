@@ -2,17 +2,21 @@
 
 import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 import {
+  ArrowRight,
   Bot,
   CheckCircle2,
   Clock,
+  Flame,
   Loader2,
   Lock,
   Send,
   ShieldAlert,
+  ShieldCheck,
   ShoppingBag,
   Sparkles,
   Trash2,
   User,
+  UtensilsCrossed,
   Wrench,
   X,
 } from "lucide-react";
@@ -38,7 +42,7 @@ function renderInlineMarkdown(text: string): ReactNode[] {
       return (
         <code
           key={i}
-          className="rounded bg-slate-800 px-1 py-0.5 font-mono text-xs text-orange-200"
+          className="rounded-md border border-orange-500/20 bg-orange-500/10 px-1.5 py-0.5 font-mono text-[11px] text-orange-200"
         >
           {tok.slice(1, -1)}
         </code>
@@ -46,7 +50,7 @@ function renderInlineMarkdown(text: string): ReactNode[] {
     }
     if (tok.startsWith("*") && tok.endsWith("*") && tok.length > 2) {
       return (
-        <em key={i} className="italic text-slate-300">
+        <em key={i} className="italic text-zinc-300">
           {tok.slice(1, -1)}
         </em>
       );
@@ -67,7 +71,6 @@ function FormattedMessage({ content }: { content: string }) {
       continue;
     }
 
-    // Numbered list
     if (/^\d+\.\s+/.test(line)) {
       const items: string[] = [];
       while (i < lines.length && /^\d+\.\s+/.test(lines[i])) {
@@ -75,9 +78,9 @@ function FormattedMessage({ content }: { content: string }) {
         i++;
       }
       blocks.push(
-        <ol key={`ol-${i}`} className="list-decimal space-y-1 pl-5">
+        <ol key={`ol-${i}`} className="list-decimal space-y-1.5 pl-5">
           {items.map((item, idx) => (
-            <li key={idx} className="pl-0.5">
+            <li key={idx} className="pl-0.5 text-zinc-200">
               {renderInlineMarkdown(item)}
             </li>
           ))}
@@ -86,7 +89,6 @@ function FormattedMessage({ content }: { content: string }) {
       continue;
     }
 
-    // Bulleted list
     if (/^[-*]\s+/.test(line)) {
       const items: string[] = [];
       while (i < lines.length && /^[-*]\s+/.test(lines[i])) {
@@ -94,9 +96,9 @@ function FormattedMessage({ content }: { content: string }) {
         i++;
       }
       blocks.push(
-        <ul key={`ul-${i}`} className="list-disc space-y-1 pl-5">
+        <ul key={`ul-${i}`} className="list-disc space-y-1.5 pl-5">
           {items.map((item, idx) => (
-            <li key={idx} className="pl-0.5">
+            <li key={idx} className="pl-0.5 text-zinc-200">
               {renderInlineMarkdown(item)}
             </li>
           ))}
@@ -105,7 +107,6 @@ function FormattedMessage({ content }: { content: string }) {
       continue;
     }
 
-    // Headings
     if (/^#{1,3}\s+/.test(line)) {
       blocks.push(
         <p key={`h-${i}`} className="font-semibold text-white">
@@ -117,7 +118,9 @@ function FormattedMessage({ content }: { content: string }) {
     }
 
     blocks.push(
-      <p key={`p-${i}`}>{renderInlineMarkdown(line)}</p>
+      <p key={`p-${i}`} className="text-zinc-200">
+        {renderInlineMarkdown(line)}
+      </p>
     );
     i++;
   }
@@ -145,10 +148,26 @@ export interface ChatMessage {
 }
 
 const SAMPLE_PROMPTS = [
-  "Find Jain-friendly restaurants in Bengaluru under ₹500 and show me paneer dishes",
-  "Order something spicy under ₹300, no peanuts",
-  "I want prawn curry",
-  "Order 10 paneer biryanis for the office",
+  {
+    title: "Jain paneer under ₹500",
+    text: "Find Jain-friendly restaurants in Bengaluru under ₹500 and show me paneer dishes",
+    icon: Sparkles,
+  },
+  {
+    title: "Spicy & peanut-free",
+    text: "Order something spicy under ₹300, no peanuts",
+    icon: Flame,
+  },
+  {
+    title: "Test allergen safety",
+    text: "I want prawn curry",
+    icon: ShieldCheck,
+  },
+  {
+    title: "Test ₹2,000+ gate",
+    text: "Order 10 paneer biryanis for the office",
+    icon: Lock,
+  },
 ];
 
 interface GenieChatProps {
@@ -184,15 +203,7 @@ export function GenieChat({
   onApprovePreview,
   busy,
 }: GenieChatProps) {
-  const [messages, setMessages] = useState<ChatMessage[]>([
-    {
-      id: "welcome",
-      role: "assistant",
-      content:
-        "Hi! I'm Twiggy Genie. Tell me what you'd like to eat — I'll automatically search restaurants, check eligible menus against your diet & allergen profile, build your cart, and ask for your explicit approval before placing any order.",
-      toolCalls: [],
-    },
-  ]);
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState("");
   const [streaming, setStreaming] = useState(false);
   const [highValueChecked, setHighValueChecked] = useState(false);
@@ -226,7 +237,7 @@ export function GenieChat({
     };
 
     const history = messages
-      .filter((m) => m.id !== "welcome" && m.content.trim().length > 0)
+      .filter((m) => m.content.trim().length > 0)
       .map((m) => ({ role: m.role, content: m.content }));
 
     setMessages((prev) => [...prev, userMsg, assistantMsg]);
@@ -389,175 +400,218 @@ export function GenieChat({
     }
   }
 
+  const itemCount = cart.items.reduce((acc, i) => acc + i.quantity, 0);
+
   return (
     <div className="grid gap-5 lg:grid-cols-12">
       {/* Main Chat Panel */}
-      <section className="flex h-[74vh] flex-col rounded-2xl border border-slate-800 bg-slate-900/60 lg:col-span-8">
-        <div className="flex items-center justify-between border-b border-slate-800 px-4 py-3">
-          <div className="flex items-center gap-2">
-            <Sparkles className="h-4 w-4 text-orange-400" />
+      <section className="glass-panel flex h-[calc(100vh-148px)] min-h-[540px] flex-col overflow-hidden lg:col-span-8">
+        <div className="flex items-center justify-between border-b border-white/[0.07] bg-white/[0.02] px-5 py-3.5">
+          <div className="flex items-center gap-3">
+            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-orange-500/25 to-amber-500/15 text-orange-300 ring-1 ring-orange-500/30">
+              <UtensilsCrossed className="h-4 w-4" />
+            </div>
             <div>
-              <h2 className="text-sm font-bold">Genie Chat</h2>
-              <p className="text-[11px] text-slate-400">
-                LangGraph + Gemini auto-selects MCP tools • backend enforces
-                safety
+              <h2 className="text-sm font-semibold tracking-tight text-white">
+                Genie Chat
+              </h2>
+              <p className="text-[11px] text-zinc-400">
+                Autonomous MCP tool calling • Server-enforced safety
               </p>
             </div>
           </div>
+
           <span
-            className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[10px] font-medium ${
+            className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium ${
               agentOk === true
-                ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-300"
+                ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-300"
                 : agentOk === false
-                  ? "border-rose-500/40 bg-rose-500/10 text-rose-300"
-                  : "border-slate-700 bg-slate-950 text-slate-400"
+                  ? "border-rose-500/30 bg-rose-500/10 text-rose-300"
+                  : "border-white/10 bg-white/5 text-zinc-400"
             }`}
           >
             <span
               className={`h-1.5 w-1.5 rounded-full ${
                 agentOk === true
-                  ? "bg-emerald-400"
+                  ? "bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.8)]"
                   : agentOk === false
                     ? "bg-rose-400"
-                    : "bg-slate-500"
+                    : "bg-zinc-500"
               }`}
             />
             {agentOk === true
               ? "Agent Ready"
               : agentOk === false
                 ? "Agent Offline"
-                : "Checking"}
+                : "Connecting"}
           </span>
         </div>
 
-        {/* Messages */}
-        <div className="flex-1 space-y-4 overflow-y-auto px-4 py-4">
-          {messages.map((msg) => (
-            <div
-              key={msg.id}
-              className={`flex gap-3 ${
-                msg.role === "user" ? "justify-end" : "justify-start"
-              }`}
-            >
-              {msg.role === "assistant" && (
-                <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-orange-500/15 text-orange-300 ring-1 ring-orange-500/30">
-                  <Bot className="h-4 w-4" />
-                </div>
-              )}
+        {/* Messages or Welcome Hero */}
+        <div className="flex-1 space-y-5 overflow-y-auto px-5 py-5">
+          {messages.length === 0 ? (
+            <div className="animate-rise-in flex h-full flex-col items-center justify-center py-6 text-center">
+              <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-orange-500 to-amber-500 text-white shadow-[0_0_40px_rgba(249,115,22,0.35)]">
+                <Sparkles className="h-7 w-7" />
+              </div>
+              <h3 className="text-xl font-bold tracking-tight text-white">
+                What are you craving in {profile.city}?
+              </h3>
+              <p className="mt-1.5 max-w-md text-xs leading-relaxed text-zinc-400">
+                Tell Genie what you want in plain English. It searches
+                restaurants, filters menus for your{" "}
+                <span className="font-medium capitalize text-zinc-200">
+                  {profile.diet}
+                </span>{" "}
+                profile, updates your cart, and asks before placing any order.
+              </p>
 
-              <div
-                className={`max-w-[82%] space-y-2 ${
-                  msg.role === "user" ? "items-end" : "items-start"
-                }`}
-              >
-                {/* Inline automatic tool-call indicators */}
-                {msg.toolCalls.length > 0 && (
-                  <div className="flex flex-col gap-1.5">
-                    {msg.toolCalls.map((tc) => (
-                      <div
-                        key={tc.runId}
-                        className={`inline-flex flex-wrap items-center gap-2 rounded-lg border px-2.5 py-1.5 text-[11px] ${
-                          tc.status === "running"
-                            ? "border-sky-500/40 bg-sky-500/10 text-sky-200"
-                            : tc.status === "ok"
-                              ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-200"
-                              : "border-rose-500/40 bg-rose-500/10 text-rose-200"
-                        }`}
-                      >
-                        {tc.status === "running" ? (
-                          <Loader2 className="h-3 w-3 animate-spin" />
-                        ) : tc.status === "ok" ? (
-                          <CheckCircle2 className="h-3 w-3" />
-                        ) : (
-                          <ShieldAlert className="h-3 w-3" />
-                        )}
-                        <span className="inline-flex items-center gap-1 font-medium">
-                          <Wrench className="h-2.5 w-2.5 opacity-70" />
-                          {tc.label}
-                          {tc.status === "running" ? "…" : ""}
-                        </span>
-                        <span className="font-mono text-[10px] opacity-70">
-                          {tc.tool}
-                        </span>
-                        {tc.summary && (
-                          <span className="text-[10px] opacity-90">
-                            • {tc.summary}
-                          </span>
-                        )}
-                        {tc.errorCode && (
-                          <span className="rounded bg-rose-500/20 px-1 py-0.5 font-mono text-[9px]">
-                            {tc.errorCode}
-                          </span>
-                        )}
-                        {tc.latencyMs !== undefined && (
-                          <span className="text-[10px] opacity-60">
-                            {tc.latencyMs}ms
-                          </span>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                )}
-
-                {msg.content && (
-                  <div
-                    className={`rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed ${
-                      msg.role === "user"
-                        ? "whitespace-pre-wrap bg-orange-500 text-white"
-                        : "border border-slate-800 bg-slate-950/80 text-slate-200"
-                    }`}
-                  >
-                    {msg.role === "assistant" ? (
-                      <FormattedMessage content={msg.content} />
-                    ) : (
-                      msg.content
-                    )}
-                  </div>
-                )}
-
-                {msg.role === "assistant" &&
-                  !msg.content &&
-                  !msg.error &&
-                  streaming &&
-                  msg.toolCalls.length === 0 && (
-                    <div className="inline-flex items-center gap-2 rounded-xl border border-slate-800 bg-slate-950/80 px-3 py-2 text-xs text-slate-400">
-                      <Loader2 className="h-3.5 w-3.5 animate-spin text-orange-400" />
-                      Thinking…
-                    </div>
-                  )}
-
-                {msg.error && (
-                  <div className="rounded-xl border border-rose-500/40 bg-rose-950/40 px-3 py-2 text-xs text-rose-200">
-                    {msg.error}
-                  </div>
+              <div className="mt-3 flex flex-wrap items-center justify-center gap-1.5">
+                {["Dietary Safe", "12 MCP Tools", "Snapshot Checkout"].map(
+                  (tag) => (
+                    <span
+                      key={tag}
+                      className="rounded-full border border-white/[0.08] bg-white/[0.03] px-2.5 py-0.5 text-[10px] font-medium text-zinc-400"
+                    >
+                      {tag}
+                    </span>
+                  )
                 )}
               </div>
 
-              {msg.role === "user" && (
-                <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-slate-800 text-slate-300">
-                  <User className="h-4 w-4" />
-                </div>
-              )}
+              <div className="mt-6 grid w-full max-w-xl gap-2.5 sm:grid-cols-2">
+                {SAMPLE_PROMPTS.map((item) => {
+                  const Icon = item.icon;
+                  return (
+                    <button
+                      key={item.title}
+                      onClick={() => sendMessage(item.text)}
+                      disabled={!token || streaming}
+                      className="group flex flex-col items-start rounded-xl border border-white/[0.08] bg-white/[0.03] p-3.5 text-left transition hover:border-orange-500/40 hover:bg-orange-500/[0.06] disabled:opacity-40"
+                    >
+                      <div className="flex w-full items-center justify-between">
+                        <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-zinc-100">
+                          <Icon className="h-3.5 w-3.5 text-orange-400" />
+                          {item.title}
+                        </span>
+                        <ArrowRight className="h-3.5 w-3.5 text-zinc-600 transition group-hover:translate-x-0.5 group-hover:text-orange-400" />
+                      </div>
+                      <p className="mt-1 line-clamp-2 text-[11px] leading-snug text-zinc-400">
+                        {item.text}
+                      </p>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
-          ))}
+          ) : (
+            messages.map((msg) => (
+              <div
+                key={msg.id}
+                className={`animate-rise-in flex gap-3 ${
+                  msg.role === "user" ? "justify-end" : "justify-start"
+                }`}
+              >
+                {msg.role === "assistant" && (
+                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-orange-500/20 to-amber-500/10 text-orange-300 ring-1 ring-orange-500/30">
+                    <Bot className="h-4 w-4" />
+                  </div>
+                )}
+
+                <div className="max-w-[82%] space-y-2">
+                  {/* Inline MCP tool-call trace pills */}
+                  {msg.toolCalls.length > 0 && (
+                    <div className="flex flex-col gap-1.5">
+                      {msg.toolCalls.map((tc) => (
+                        <div
+                          key={tc.runId}
+                          className={`inline-flex flex-wrap items-center gap-2 rounded-xl border px-3 py-1.5 text-[11px] transition ${
+                            tc.status === "running"
+                              ? "border-sky-500/35 bg-sky-500/10 text-sky-200"
+                              : tc.status === "ok"
+                                ? "border-emerald-500/25 bg-emerald-500/[0.08] text-emerald-200"
+                                : "border-rose-500/35 bg-rose-500/10 text-rose-200"
+                          }`}
+                        >
+                          {tc.status === "running" ? (
+                            <Loader2 className="h-3 w-3 animate-spin" />
+                          ) : tc.status === "ok" ? (
+                            <CheckCircle2 className="h-3 w-3" />
+                          ) : (
+                            <ShieldAlert className="h-3 w-3" />
+                          )}
+                          <span className="inline-flex items-center gap-1 font-medium">
+                            <Wrench className="h-2.5 w-2.5 opacity-60" />
+                            {tc.label}
+                            {tc.status === "running" ? "…" : ""}
+                          </span>
+                          <span className="rounded bg-black/25 px-1.5 py-0.5 font-mono text-[10px] opacity-80">
+                            {tc.tool}
+                          </span>
+                          {tc.summary && (
+                            <span className="text-[11px] opacity-85">
+                              {tc.summary}
+                            </span>
+                          )}
+                          {tc.errorCode && (
+                            <span className="rounded bg-rose-500/25 px-1.5 py-0.5 font-mono text-[9px] font-semibold">
+                              {tc.errorCode}
+                            </span>
+                          )}
+                          {tc.latencyMs !== undefined && (
+                            <span className="ml-auto font-mono text-[10px] opacity-55">
+                              {tc.latencyMs}ms
+                            </span>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  {msg.content && (
+                    <div
+                      className={`rounded-2xl px-4 py-3 text-sm leading-relaxed ${
+                        msg.role === "user"
+                          ? "whitespace-pre-wrap bg-gradient-to-br from-orange-500 to-orange-600 font-medium text-white shadow-[0_4px_20px_rgba(249,115,22,0.28)]"
+                          : "border border-white/[0.08] bg-zinc-950/70 text-zinc-200"
+                      }`}
+                    >
+                      {msg.role === "assistant" ? (
+                        <FormattedMessage content={msg.content} />
+                      ) : (
+                        msg.content
+                      )}
+                    </div>
+                  )}
+
+                  {msg.role === "assistant" &&
+                    !msg.content &&
+                    !msg.error &&
+                    streaming &&
+                    msg.toolCalls.length === 0 && (
+                      <div className="inline-flex items-center gap-2 rounded-2xl border border-white/[0.08] bg-zinc-950/70 px-3.5 py-2.5 text-xs text-zinc-400">
+                        <Loader2 className="h-3.5 w-3.5 animate-spin text-orange-400" />
+                        Thinking…
+                      </div>
+                    )}
+
+                  {msg.error && (
+                    <div className="rounded-xl border border-rose-500/35 bg-rose-950/50 px-3.5 py-2.5 text-xs text-rose-200">
+                      {msg.error}
+                    </div>
+                  )}
+                </div>
+
+                {msg.role === "user" && (
+                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-zinc-800 text-zinc-200">
+                    <User className="h-4 w-4" />
+                  </div>
+                )}
+              </div>
+            ))
+          )}
           <div ref={bottomRef} />
         </div>
-
-        {/* Sample Prompts */}
-        {messages.length <= 1 && (
-          <div className="flex flex-wrap gap-1.5 border-t border-slate-800/70 px-4 pt-2.5">
-            {SAMPLE_PROMPTS.map((p) => (
-              <button
-                key={p}
-                onClick={() => sendMessage(p)}
-                disabled={!token || streaming}
-                className="rounded-full border border-slate-700 bg-slate-950 px-2.5 py-1 text-[11px] text-slate-300 transition hover:border-orange-500/60 hover:text-orange-200 disabled:opacity-40"
-              >
-                {p}
-              </button>
-            ))}
-          </div>
-        )}
 
         {/* Composer */}
         <form
@@ -565,46 +619,55 @@ export function GenieChat({
             e.preventDefault();
             sendMessage();
           }}
-          className="flex gap-2 border-t border-slate-800 p-3"
+          className="border-t border-white/[0.07] bg-white/[0.02] p-3.5"
         >
-          <input
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            placeholder={
-              token
-                ? "Ask Twiggy Genie to find food, edit your cart, or place an order…"
-                : "Connecting session…"
-            }
-            disabled={!token || streaming}
-            className="flex-1 rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-sm focus:border-orange-500 focus:outline-none disabled:opacity-50"
-          />
-          <button
-            type="submit"
-            disabled={!token || streaming || !input.trim()}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-orange-500 px-4 py-2.5 text-xs font-bold text-white hover:bg-orange-400 disabled:opacity-40"
-          >
-            {streaming ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
-            ) : (
-              <Send className="h-4 w-4" />
-            )}
-            Send
-          </button>
+          <div className="flex items-center gap-2 rounded-xl border border-white/10 bg-zinc-950/80 p-1.5 transition focus-within:border-orange-500/60 focus-within:ring-2 focus-within:ring-orange-500/20">
+            <input
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              placeholder={
+                token
+                  ? "Ask Genie to find dishes, edit your cart, or place an order…"
+                  : "Connecting session…"
+              }
+              disabled={!token || streaming}
+              className="flex-1 bg-transparent px-3 py-2 text-sm text-white placeholder-zinc-500 focus:outline-none disabled:opacity-50"
+            />
+            <button
+              type="submit"
+              disabled={!token || streaming || !input.trim()}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-orange-500 to-amber-500 px-4 py-2 text-xs font-semibold text-white shadow-[0_2px_12px_rgba(249,115,22,0.35)] transition hover:brightness-110 disabled:opacity-35 disabled:shadow-none"
+            >
+              {streaming ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Send className="h-3.5 w-3.5" />
+              )}
+              Send
+            </button>
+          </div>
         </form>
       </section>
 
       {/* Live Cart & Checkout Preview Sidebar */}
       <aside className="space-y-4 lg:col-span-4">
-        <div className="rounded-2xl border border-slate-800 bg-slate-900/70 p-4">
+        <div className="glass-panel p-5">
           <div className="flex items-center justify-between">
-            <h3 className="flex items-center gap-2 text-sm font-bold">
-              <ShoppingBag className="h-4 w-4 text-orange-400" />
+            <h3 className="flex items-center gap-2 text-sm font-semibold text-white">
+              <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-orange-500/15 text-orange-300">
+                <ShoppingBag className="h-3.5 w-3.5" />
+              </span>
               Live Cart
+              {itemCount > 0 && (
+                <span className="rounded-full bg-orange-500/20 px-2 py-0.5 text-[10px] font-bold text-orange-300">
+                  {itemCount}
+                </span>
+              )}
             </h3>
             {cart.items.length > 0 && (
               <button
                 onClick={onClearCart}
-                className="inline-flex items-center gap-1 text-[11px] text-slate-400 hover:text-rose-300"
+                className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] text-zinc-400 transition hover:bg-rose-500/10 hover:text-rose-300"
               >
                 <Trash2 className="h-3 w-3" /> Clear
               </button>
@@ -612,41 +675,53 @@ export function GenieChat({
           </div>
 
           {cart.restaurant_name && (
-            <p className="mt-1 text-xs text-slate-400">
-              From{" "}
-              <span className="font-medium text-slate-200">
+            <p className="mt-2 text-xs text-zinc-400">
+              Ordering from{" "}
+              <span className="font-medium text-zinc-100">
                 {cart.restaurant_name}
               </span>
             </p>
           )}
 
           {cart.items.length === 0 ? (
-            <p className="py-6 text-center text-xs text-slate-500">
-              Ask Genie to add dishes — your cart updates automatically here.
-            </p>
+            <div className="flex flex-col items-center justify-center py-10 text-center">
+              <div className="mb-2.5 flex h-10 w-10 items-center justify-center rounded-xl border border-dashed border-white/10 bg-white/[0.02] text-zinc-500">
+                <ShoppingBag className="h-4 w-4" />
+              </div>
+              <p className="text-xs font-medium text-zinc-300">
+                Your cart is empty
+              </p>
+              <p className="mt-0.5 text-[11px] text-zinc-500">
+                Items added via Genie Chat sync here live.
+              </p>
+            </div>
           ) : (
             <>
-              <ul className="mt-3 space-y-2 border-y border-slate-800 py-3">
+              <ul className="mt-3.5 space-y-2.5 border-y border-white/[0.07] py-3.5">
                 {cart.items.map((item) => (
                   <li
                     key={item.dish_id}
                     className="flex items-start justify-between gap-2 text-xs"
                   >
-                    <div>
-                      <p className="font-medium text-slate-200">
-                        {item.quantity}× {item.dish_name}
+                    <div className="min-w-0">
+                      <p className="font-medium text-zinc-100">
+                        <span className="mr-1 font-mono text-orange-300">
+                          {item.quantity}×
+                        </span>
+                        {item.dish_name}
                       </p>
-                      <p className="text-[11px] text-slate-500">
+                      <p className="mt-0.5 text-[11px] text-zinc-500">
                         ₹{item.unit_price_inr} each
                       </p>
                     </div>
-                    <div className="flex items-center gap-2">
-                      <span className="font-semibold text-slate-200">
+                    <div className="flex shrink-0 items-center gap-2">
+                      <span className="font-semibold text-zinc-100">
                         ₹{item.line_total_inr}
                       </span>
                       <button
                         onClick={() => onRemoveItem(item.dish_id)}
-                        className="text-slate-500 hover:text-rose-400"
+                        className="rounded p-0.5 text-zinc-500 transition hover:bg-rose-500/15 hover:text-rose-300"
+                        title="Remove item"
                       >
                         <X className="h-3.5 w-3.5" />
                       </button>
@@ -655,36 +730,46 @@ export function GenieChat({
                 ))}
               </ul>
 
-              <div className="mt-3 space-y-1.5 text-xs text-slate-400">
+              <div className="mt-3.5 space-y-1.5 text-xs text-zinc-400">
                 <div className="flex justify-between">
                   <span>Subtotal</span>
-                  <span>₹{cart.subtotal_inr}</span>
+                  <span className="text-zinc-200">₹{cart.subtotal_inr}</span>
                 </div>
                 <div className="flex justify-between">
                   <span>Delivery fee</span>
-                  <span>₹{cart.delivery_fee_inr}</span>
+                  <span className="text-zinc-200">
+                    ₹{cart.delivery_fee_inr}
+                  </span>
                 </div>
                 <div className="flex justify-between">
                   <span>Tax (5%)</span>
-                  <span>₹{cart.tax_inr}</span>
+                  <span className="text-zinc-200">₹{cart.tax_inr}</span>
                 </div>
-                <div className="flex justify-between border-t border-slate-800 pt-2 text-sm font-bold text-slate-100">
+                <div className="flex items-center justify-between border-t border-white/[0.07] pt-2.5 text-sm font-bold text-white">
                   <span>Total</span>
                   <span>₹{cart.total_inr}</span>
                 </div>
                 {cart.eta_minutes !== null && (
-                  <div className="flex items-center gap-1 pt-1 text-[11px] text-emerald-300">
-                    <Clock className="h-3 w-3" /> Estimated ETA:{" "}
-                    {cart.eta_minutes} min
+                  <div className="pt-1.5">
+                    <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-medium text-emerald-300">
+                      <Clock className="h-3 w-3" /> ETA ~{cart.eta_minutes} min
+                    </span>
                   </div>
                 )}
               </div>
+
+              {cart.requires_high_value_confirm && !preview && (
+                <div className="mt-3 rounded-xl border border-amber-500/35 bg-amber-500/10 p-2.5 text-[11px] text-amber-200">
+                  Total exceeds ₹2,000 — fresh explicit confirmation required at
+                  checkout.
+                </div>
+              )}
 
               {!preview && (
                 <button
                   onClick={onOpenPreview}
                   disabled={busy}
-                  className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 px-4 py-2 text-xs font-bold text-white hover:opacity-95 disabled:opacity-50"
+                  className="mt-4 flex w-full items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 px-4 py-2.5 text-xs font-bold text-white shadow-[0_4px_18px_rgba(249,115,22,0.3)] transition hover:brightness-110 disabled:opacity-50"
                 >
                   <Lock className="h-3.5 w-3.5" />
                   Preview Order
@@ -694,33 +779,35 @@ export function GenieChat({
           )}
         </div>
 
-        {/* Inline Checkout Preview & Explicit Confirmation Card */}
+        {/* Checkout Preview & Explicit Confirmation Card */}
         {preview && (
-          <div className="rounded-2xl border border-amber-500/40 bg-slate-900/90 p-4 shadow-lg">
-            <h4 className="flex items-center gap-1.5 text-sm font-bold text-amber-300">
+          <div className="animate-rise-in rounded-2xl border border-amber-500/40 bg-gradient-to-b from-amber-500/[0.08] to-zinc-900/90 p-5 shadow-[0_8px_32px_rgba(0,0,0,0.4)] backdrop-blur-xl">
+            <h4 className="flex items-center gap-2 text-sm font-bold text-amber-300">
               <Lock className="h-4 w-4" />
-              Checkout Confirmation Required
+              Confirm Order Preview
             </h4>
-            <p className="mt-1 text-xs text-slate-400">
+            <p className="mt-1 text-xs text-zinc-400">
               Single-use confirmation bound to this exact cart snapshot.
             </p>
-            <div className="mt-2.5 rounded-lg border border-slate-800 bg-slate-950 p-2.5 font-mono text-[10px] text-slate-300">
+            <div className="mt-3 rounded-xl border border-white/[0.08] bg-zinc-950/80 p-3 font-mono text-[10px] text-zinc-300">
               <p className="truncate">
-                <span className="text-slate-500">id:</span>{" "}
+                <span className="text-zinc-500">id:</span>{" "}
                 {preview.confirmation_id}
               </p>
-              <p className="mt-0.5">
-                <span className="text-slate-500">total:</span> ₹
-                {preview.cart.total_inr}
+              <p className="mt-1">
+                <span className="text-zinc-500">total:</span>{" "}
+                <span className="font-semibold text-white">
+                  ₹{preview.cart.total_inr}
+                </span>
               </p>
-              <p className="mt-0.5">
-                <span className="text-slate-500">expires:</span>{" "}
+              <p className="mt-1">
+                <span className="text-zinc-500">expires:</span>{" "}
                 {new Date(preview.expires_at).toLocaleTimeString()}
               </p>
             </div>
 
             {preview.requires_high_value_confirm && (
-              <label className="mt-2.5 flex items-start gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 p-2.5 text-[11px] text-amber-200">
+              <label className="mt-3 flex cursor-pointer items-start gap-2 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-[11px] text-amber-200">
                 <input
                   type="checkbox"
                   checked={highValueChecked}
@@ -734,10 +821,10 @@ export function GenieChat({
               </label>
             )}
 
-            <div className="mt-3 flex gap-2">
+            <div className="mt-4 flex gap-2">
               <button
                 onClick={() => onPreviewUpdate(null)}
-                className="flex-1 rounded-lg border border-slate-700 py-2 text-xs font-semibold text-slate-300 hover:bg-slate-800"
+                className="flex-1 rounded-xl border border-white/10 py-2 text-xs font-semibold text-zinc-300 transition hover:bg-white/5"
               >
                 Dismiss
               </button>
@@ -747,7 +834,7 @@ export function GenieChat({
                   busy ||
                   (preview.requires_high_value_confirm && !highValueChecked)
                 }
-                className="flex-1 rounded-lg bg-emerald-600 py-2 text-xs font-bold text-white hover:bg-emerald-500 disabled:opacity-40"
+                className="flex-1 rounded-xl bg-emerald-600 py-2 text-xs font-bold text-white shadow-[0_4px_14px_rgba(16,185,129,0.3)] transition hover:bg-emerald-500 disabled:opacity-40 disabled:shadow-none"
               >
                 Approve & Place
               </button>
