@@ -1,0 +1,71 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: twiggy-genie-postgres
+    environment:
+      POSTGRES_USER: twiggy
+      POSTGRES_PASSWORD: twiggy_dev_password
+      POSTGRES_DB: twiggy_genie
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U twiggy -d twiggy_genie"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  commerce-api:
+    build:
+      context: ./apps/commerce-api
+    environment:
+      DATABASE_URL: postgresql+psycopg://twiggy:twiggy_dev_password@postgres:5432/twiggy_genie
+      DATASET_DIR: /data/twiggy_genie_v1
+      CONFIRMATION_TTL_SECONDS: "300"
+      HIGH_VALUE_THRESHOLD_INR: "2000"
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./twiggy_genie_v1:/data/twiggy_genie_v1:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "python3 -c \"import urllib.request; urllib.request.urlopen('http://localhost:8000/health')\""]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  mcp-server:
+    build:
+      context: ./apps/mcp-server
+    environment:
+      COMMERCE_API_URL: http://commerce-api:8000
+      MCP_HOST: "0.0.0.0"
+      MCP_PORT: "8001"
+    ports:
+      - "8001:8001"
+    depends_on:
+      commerce-api:
+        condition: service_healthy
+
+  agent-api:
+    build:
+      context: ./packages/agent
+    environment:
+      MCP_SERVER_URL: http://mcp-server:8001/mcp
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-2.5-flash}
+    ports:
+      - "8002:8002"
+    depends_on:
+      - mcp-server
+    healthcheck:
+      test: ["CMD-SHELL", "python3 -c \"import urllib.request; urllib.request.urlopen('http://localhost:8002/health')\""]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+volumes:
+  postgres_data:
